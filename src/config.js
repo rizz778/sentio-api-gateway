@@ -28,4 +28,12 @@ module.exports = {
     .split(',')
     .map((id) => id.trim())
     .filter(Boolean),
+
+  // Global OpenTelemetry Observability (service-level, no ephemeral instance IDs)
+  ENV: process.env.NODE_ENV || 'development',
+  OTEL_ENABLED: String(process.env.OTEL_ENABLED || 'false').toLowerCase() === 'true',
+  OTEL_SERVICE_NAME: process.env.OTEL_SERVICE_NAME || 'sentio-gateway',
+  OTEL_EXPORTER_OTLP_ENDPOINT: process.env.OTEL_EXPORTER_OTLP_ENDPOINT || '',
+  OTEL_EXPORTER_OTLP_HEADERS: process.env.OTEL_EXPORTER_OTLP_HEADERS || '',
+  OTEL_METRIC_EXPORT_INTERVAL_MS: parseInt(process.env.OTEL_METRIC_EXPORT_INTERVAL_MS || '15000', 10),
 };
