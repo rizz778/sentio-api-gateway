@@ -48,10 +48,19 @@ function getGatewayClient() {
 }
 
 /**
- * Opens a new bidirectional stream for a session.
+ * Opens a new bidirectional stream for a session, propagating W3C trace context metadata.
  */
-function createSessionStream() {
+function createSessionStream(traceCarrier = null) {
   const client = getGatewayClient();
+  if (traceCarrier && typeof traceCarrier === 'object') {
+    const metadata = new grpc.Metadata();
+    for (const [k, v] of Object.entries(traceCarrier)) {
+      if (v !== undefined && v !== null) {
+        metadata.set(String(k).toLowerCase(), String(v));
+      }
+    }
+    return client.StreamSession(metadata);
+  }
   return client.StreamSession();
 }
 

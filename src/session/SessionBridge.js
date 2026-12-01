@@ -1,5 +1,11 @@
 const { createSessionStream } = require('../grpc/grpcClient');
 const config = require('../config');
+const {
+  injectTraceCarrier,
+  recordWsConnectionDelta,
+  recordWsMessage,
+  recordGrpcReconnect,
+} = require('../tracing');
 
 class SessionBridge {
   constructor(ws, { sessionId, userId, authToken, metadata, responseModalities }) {
@@ -19,6 +25,7 @@ class SessionBridge {
     this.MAX_BUFFERED_CHUNKS = 100; // ~3-5 seconds of PCM chunks
 
     this.setupWebSocketListeners();
+    recordWsConnectionDelta(1);
     this.connectGrpcStream();
   }
 
@@ -48,7 +55,8 @@ class SessionBridge {
     if (this.isDestroyed) return;
 
     try {
-      this.grpcStream = createSessionStream();
+      const traceCarrier = injectTraceCarrier({});
+      this.grpcStream = createSessionStream(traceCarrier);
 
       // Send SessionInit with client-configured modalities (voice and instructions resolved by FastAPI backend config)
       const initEvent = {
@@ -194,10 +202,13 @@ class SessionBridge {
 
     if (isBinary) {
       // Raw PCM audio chunk from browser mic
+      recordWsMessage('inbound', 'audio');
       const audioBuffer = Buffer.isBuffer(data) ? data : Buffer.from(data);
       this.forwardAudioChunk(audioBuffer);
       return;
     }
+
+    recordWsMessage('inbound', 'json');
 
     // JSON control message
     try {
@@ -367,6 +378,7 @@ class SessionBridge {
 
     this.isReconnecting = true;
     this.reconnectAttempts += 1;
+    recordGrpcReconnect();
 
     if (this.grpcStream) {
       try {
@@ -427,6 +439,7 @@ class SessionBridge {
   destroy() {
     if (this.isDestroyed) return;
     this.isDestroyed = true;
+    recordWsConnectionDelta(-1);
 
     if (this.grpcStream) {
       try {

@@ -1,8 +1,11 @@
+require('dotenv').config();
+const { initTracing, shutdownTracing } = require('./tracing');
+initTracing();
+
 const http = require('http');
 const url = require('url');
 const express = require('express');
 const cors = require('cors');
-require('dotenv').config();
 
 const config = require('./config');
 const connectionManager = require('./connection/ConnectionManager');
@@ -82,6 +85,7 @@ const shutdown = async (signal) => {
     await redis.quit();
   } catch (e) {}
 
+  await shutdownTracing();
   console.log('[Gateway] Shutdown complete.');
   process.exit(0);
 };
