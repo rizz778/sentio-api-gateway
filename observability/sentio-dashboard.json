@@ -1,0 +1,401 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_PROMETHEUS",
+      "label": "Prometheus / Mimir",
+      "description": "Prometheus or Grafana Cloud Mimir data source",
+      "type": "datasource",
+      "pluginId": "prometheus",
+      "pluginName": "Prometheus"
+    },
+    {
+      "name": "DS_LOKI",
+      "label": "Loki",
+      "description": "Grafana Loki logs data source",
+      "type": "datasource",
+      "pluginId": "loki",
+      "pluginName": "Loki"
+    },
+    {
+      "name": "DS_TEMPO",
+      "label": "Tempo",
+      "description": "Grafana Tempo traces data source",
+      "type": "datasource",
+      "pluginId": "tempo",
+      "pluginName": "Tempo"
+    }
+  ],
+  "__requires": [
+    { "type": "grafana", "id": "grafana", "name": "Grafana", "version": "10.0.0" },
+    { "type": "datasource", "id": "prometheus", "name": "Prometheus", "version": "1.0.0" },
+    { "type": "datasource", "id": "loki", "name": "Loki", "version": "1.0.0" },
+    { "type": "datasource", "id": "tempo", "name": "Tempo", "version": "1.0.0" }
+  ],
+  "title": "Sentio — Unified Observability Dashboard",
+  "uid": "sentio-unified-observability",
+  "description": "End-to-end metrics, latency SLAs, WebSocket/gRPC health, LLM tokens, logs, and traces across sentio-gateway, sentio-fastapi-backend, and sentio-node-backend.",
+  "tags": ["sentio", "otel", "voice-ai", "gateway"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "time": { "from": "now-1h", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "prom_ds",
+        "label": "Metrics Source",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": { "text": "Prometheus", "value": "${DS_PROMETHEUS}" }
+      },
+      {
+        "name": "loki_ds",
+        "label": "Logs Source",
+        "type": "datasource",
+        "query": "loki",
+        "current": { "text": "Loki", "value": "${DS_LOKI}" }
+      },
+      {
+        "name": "tempo_ds",
+        "label": "Traces Source",
+        "type": "datasource",
+        "query": "tempo",
+        "current": { "text": "Tempo", "value": "${DS_TEMPO}" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 100,
+      "type": "row",
+      "title": "Overview & Real-Time Health",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "collapsed": false
+    },
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Active Voice WS Sessions",
+      "datasource": { "type": "prometheus", "uid": "$prom_ds" },
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 1 },
+      "targets": [
+        { "refId": "A", "expr": "sum(sentio_ws_connections_active) or vector(0)" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "blue", "value": null },
+              { "color": "green", "value": 1 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "User Turns",
+      "datasource": { "type": "prometheus", "uid": "$prom_ds" },
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 1 },
+      "targets": [
+        { "refId": "A", "expr": "sum(increase(sentio_events_total{event=\"user_turns\"}[$__range])) or vector(0)" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0 } }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Crisis Alerts (Distress >= 7)",
+      "datasource": { "type": "prometheus", "uid": "$prom_ds" },
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 1 },
+      "targets": [
+        { "refId": "A", "expr": "sum(increase(sentio_events_total{event=\"crisis_alerts\"}[$__range])) or vector(0)" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 1 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "gRPC Failover Reconnects",
+      "datasource": { "type": "prometheus", "uid": "$prom_ds" },
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 1 },
+      "targets": [
+        { "refId": "A", "expr": "sum(increase(sentio_grpc_reconnects_total[$__range])) or vector(0)" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 1 },
+              { "color": "red", "value": 5 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Episodes Extracted",
+      "datasource": { "type": "prometheus", "uid": "$prom_ds" },
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 1 },
+      "targets": [
+        { "refId": "A", "expr": "sum(increase(sentio_events_total{event=\"episodes_extracted\"}[$__range])) or vector(0)" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0 } }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Total LLM Tokens",
+      "datasource": { "type": "prometheus", "uid": "$prom_ds" },
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 1 },
+      "targets": [
+        { "refId": "A", "expr": "sum(increase(sentio_tokens_total[$__range])) or vector(0)" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0 } }
+    },
+    {
+      "id": 101,
+      "type": "row",
+      "title": "End-to-End Voice & AI Pipeline Latency (P50 / P95 vs SLA)",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 5 },
+      "collapsed": false
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Live Voice TTFB (ms) — SLA P95 <= 1500ms",
+      "datasource": { "type": "prometheus", "uid": "$prom_ds" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 6 },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "P50",
+          "expr": "histogram_quantile(0.50, sum(rate({__name__=~\"sentio_live_ttfb_ms(_milliseconds)?_bucket\"}[$__rate_interval])) by (le))"
+        },
+        {
+          "refId": "B",
+          "legendFormat": "P95",
+          "expr": "histogram_quantile(0.95, sum(rate({__name__=~\"sentio_live_ttfb_ms(_milliseconds)?_bucket\"}[$__rate_interval])) by (le))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 1500 }
+            ]
+          },
+          "custom": { "thresholdsStyle": { "mode": "line" } }
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Session Init & Context Rehydration (ms) — SLA P95 <= 1200ms",
+      "datasource": { "type": "prometheus", "uid": "$prom_ds" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 6 },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Session Init P95",
+          "expr": "histogram_quantile(0.95, sum(rate({__name__=~\"sentio_session_init_ms(_milliseconds)?_bucket\"}[$__rate_interval])) by (le))"
+        },
+        {
+          "refId": "B",
+          "legendFormat": "Session Init P50",
+          "expr": "histogram_quantile(0.50, sum(rate({__name__=~\"sentio_session_init_ms(_milliseconds)?_bucket\"}[$__rate_interval])) by (le))"
+        },
+        {
+          "refId": "C",
+          "legendFormat": "Context Fetch P95",
+          "expr": "histogram_quantile(0.95, sum(rate({__name__=~\"sentio_session_context_fetch_ms(_milliseconds)?_bucket\"}[$__rate_interval])) by (le))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 1200 }
+            ]
+          },
+          "custom": { "thresholdsStyle": { "mode": "line" } }
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Sidecar Distress LLM (<=500ms) & Vector Search (<=200ms) P95",
+      "datasource": { "type": "prometheus", "uid": "$prom_ds" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 14 },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Distress LLM P95",
+          "expr": "histogram_quantile(0.95, sum(rate({__name__=~\"sentio_distress_llm_ms(_milliseconds)?_bucket\"}[$__rate_interval])) by (le))"
+        },
+        {
+          "refId": "B",
+          "legendFormat": "Vector Search P95",
+          "expr": "histogram_quantile(0.95, sum(rate({__name__=~\"sentio_vector_search_ms(_milliseconds)?_bucket\"}[$__rate_interval])) by (le))"
+        },
+        {
+          "refId": "C",
+          "legendFormat": "Embedding P95",
+          "expr": "histogram_quantile(0.95, sum(rate({__name__=~\"sentio_embedding_ms(_milliseconds)?_bucket\"}[$__rate_interval])) by (le))"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "ms" } }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Memory Consolidation (<=3000ms) & Tool Dispatch P95",
+      "datasource": { "type": "prometheus", "uid": "$prom_ds" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 14 },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Memory Consolidation Total P95",
+          "expr": "histogram_quantile(0.95, sum(rate({__name__=~\"sentio_memory_consolidation_total_ms(_milliseconds)?_bucket\"}[$__rate_interval])) by (le))"
+        },
+        {
+          "refId": "B",
+          "legendFormat": "Memory LLM P95",
+          "expr": "histogram_quantile(0.95, sum(rate({__name__=~\"sentio_memory_consolidation_llm_ms(_milliseconds)?_bucket\"}[$__rate_interval])) by (le))"
+        },
+        {
+          "refId": "C",
+          "legendFormat": "Tool Dispatch P95",
+          "expr": "histogram_quantile(0.95, sum(rate({__name__=~\"sentio_tool_dispatch_ms(_milliseconds)?_bucket\"}[$__rate_interval])) by (le))"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "ms" } }
+    },
+    {
+      "id": 102,
+      "type": "row",
+      "title": "Throughput, LLM Token Usage & Reliability",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 22 },
+      "collapsed": false
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Gateway WebSocket Frames / sec",
+      "datasource": { "type": "prometheus", "uid": "$prom_ds" },
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 23 },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "{{direction}} ({{kind}})",
+          "expr": "sum by (direction, kind) (rate(sentio_ws_messages_total[$__rate_interval]))"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "ops" } }
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "LLM Token Rate by Component",
+      "datasource": { "type": "prometheus", "uid": "$prom_ds" },
+      "gridPos": { "h": 7, "w": 8, "x": 8, "y": 23 },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "{{component}} ({{token_type}})",
+          "expr": "sum by (component, token_type) (rate(sentio_tokens_total[$__rate_interval]))"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "short" } }
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Operational & Error Events",
+      "datasource": { "type": "prometheus", "uid": "$prom_ds" },
+      "gridPos": { "h": 7, "w": 8, "x": 16, "y": 23 },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "{{event}}",
+          "expr": "sum by (event) (increase(sentio_events_total[$__rate_interval]))"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "short" } }
+    },
+    {
+      "id": 103,
+      "type": "row",
+      "title": "Unified Logs & Distributed Traces",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 30 },
+      "collapsed": false
+    },
+    {
+      "id": 14,
+      "type": "logs",
+      "title": "All Sentio Service Logs (Gateway, FastAPI, Node)",
+      "datasource": { "type": "loki", "uid": "$loki_ds" },
+      "gridPos": { "h": 10, "w": 12, "x": 0, "y": 31 },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{service_name=~\"sentio-.*\"}"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "enableLogDetails": true,
+        "dedupStrategy": "none"
+      }
+    },
+    {
+      "id": 15,
+      "type": "table",
+      "title": "Recent Distributed Traces (Tempo)",
+      "datasource": { "type": "tempo", "uid": "$tempo_ds" },
+      "gridPos": { "h": 10, "w": 12, "x": 12, "y": 31 },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "traceql",
+          "query": "{ resource.service.name =~ \"sentio-.*\" }",
+          "limit": 20
+        }
+      ]
+    }
+  ]
+}

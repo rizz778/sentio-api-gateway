@@ -4,6 +4,7 @@ const {
   injectTraceCarrier,
   recordWsConnectionDelta,
   recordWsMessage,
+  recordWsBackpressureDrop,
   recordGrpcReconnect,
 } = require('../tracing');
 
@@ -126,6 +127,7 @@ class SessionBridge {
       // Audio backpressure control:
       // If WebSocket buffer is overloaded (> 64KB), drop or throttle chunk to prevent lag
       if (this.ws.bufferedAmount > config.MAX_WS_BUFFER_BYTES) {
+        recordWsBackpressureDrop();
         console.warn(`[SessionBridge] Client WS backpressure saturated (${this.ws.bufferedAmount} bytes). Dropping audio frame.`);
         return;
       }
