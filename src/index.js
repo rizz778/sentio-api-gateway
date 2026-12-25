@@ -83,7 +83,7 @@ const shutdown = async (signal) => {
 
   try {
     await redis.quit();
-  } catch (e) {}
+  } catch (e) { }
 
   await shutdownTracing();
   console.log('[Gateway] Shutdown complete.');
