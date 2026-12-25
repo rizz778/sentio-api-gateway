@@ -64,13 +64,15 @@ async function googleAuth(req, res) {
     // Sync/create user in node-backend MongoDB and retrieve user & default session
     const syncData = await syncUserWithNodeBackend(user);
     const mongoUser = syncData?.user;
+    const isNewUser = Boolean(syncData?.isNewUser);
 
     console.log(
-      `[Auth] User authenticated: ${user.email} (uid: ${user.uid}, mongoId: ${mongoUser?.id || 'pending'})`
+      `[Auth] User authenticated: ${user.email} (uid: ${user.uid}, mongoId: ${mongoUser?.id || 'pending'}, isNewUser: ${isNewUser})`
     );
 
     return res.status(200).json({
       success: true,
+      isNewUser,
       token: rawIdToken,
       user: {
         id: mongoUser?.id || mongoUser?._id || user.uid,
@@ -79,6 +81,7 @@ async function googleAuth(req, res) {
         name: user.name,
         picture: user.picture || '',
         emailVerified: user.emailVerified,
+        isNewUser,
         initialSessionId: syncData?.initialSessionId || null,
       },
     });
